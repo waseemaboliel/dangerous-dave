@@ -30,8 +30,9 @@ To use game files from another folder:
 dotnet run --project .\NativeDave\NativeDave.csproj -- "C:\path\to\game"
 ```
 
-Select a level and use the horizontal scrollbar to explore it. Click **Play
-level 1** to try the prototype:
+Select a level and use the horizontal scrollbar to explore it. To test, choose
+level 1, 2, or 3 and click **Play level N**. Each test starts with three lives
+and no previous score or equipment; levels 4-10 are view-only for now.
 
 - Left/Right arrows: move
 - Space or Up: jump
@@ -43,7 +44,7 @@ Movement and collisions are approximate and have not yet been matched to the
 original game. Collect treasures for points, get the trophy, and reach the
 door to advance. Fire, water, spiders, and enemy shots cost one of three lives;
 collected items and score are retained on respawn. After the last life, press R
-to start again. R always restarts the campaign from level 1 and clears progress.
+to start again. R restarts from the level you selected and clears progress.
 Only one player shot can be active at a time; it disappears on impact or when
 it leaves the visible screen.
 

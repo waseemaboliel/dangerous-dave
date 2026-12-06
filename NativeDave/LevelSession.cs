@@ -3,6 +3,7 @@ namespace NativeDave;
 public sealed class LevelSession
 {
     private readonly Level[] originals;
+    private readonly int startingLevel;
     private readonly List<Spider> spiders = [];
     private bool toggleHeld;
     private int shotTimer;
@@ -26,12 +27,16 @@ public sealed class LevelSession
     {
     }
 
-    public LevelSession(IReadOnlyList<Level> levels)
+    public LevelSession(IReadOnlyList<Level> levels, int startingLevel = 1)
     {
         if (levels.Count == 0)
             throw new ArgumentException("At least one level is required.", nameof(levels));
+        if (startingLevel < 1 || startingLevel > levels.Count)
+            throw new ArgumentOutOfRangeException(nameof(startingLevel));
+        this.startingLevel = startingLevel;
         originals = levels.Select(level => level with { Tiles = (byte[])level.Tiles.Clone() }).ToArray();
-        Level = originals[0] with { Tiles = (byte[])originals[0].Tiles.Clone() };
+        LevelNumber = startingLevel;
+        Level = originals[startingLevel - 1] with { Tiles = (byte[])originals[startingLevel - 1].Tiles.Clone() };
         Player = new PlayerMovement(Level);
         ResetSpiders();
     }
@@ -42,7 +47,7 @@ public sealed class LevelSession
         Deaths = 0;
         Lives = 3;
         Completed = false;
-        LoadLevel(1);
+        LoadLevel(startingLevel);
     }
 
     public void Update(bool left, bool right, bool jump, bool fire = false, bool toggleJetpack = false, bool down = false)

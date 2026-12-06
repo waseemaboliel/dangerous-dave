@@ -19,7 +19,7 @@ internal sealed class GameWindow : Form
     private bool fire;
     private bool toggleJetpack;
 
-    public GameWindow(Level[] levels, Bitmap[] tiles, Color[] rightSprite, Color[] leftSprite, Color[][] spiders)
+    public GameWindow(Level[] levels, int startingLevel, Bitmap[] tiles, Color[] rightSprite, Color[] leftSprite, Color[][] spiders)
     {
         Text = "Dangerous Dave - game prototype";
         ClientSize = new Size(960, 550);
@@ -34,7 +34,7 @@ internal sealed class GameWindow : Form
             TextAlign = ContentAlignment.MiddleCenter
         };
         status = new Label { Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleCenter };
-        canvas = new GameCanvas(levels, tiles, rightSprite, leftSprite, spiders) { Dock = DockStyle.Fill };
+        canvas = new GameCanvas(levels, startingLevel, tiles, rightSprite, leftSprite, spiders) { Dock = DockStyle.Fill };
         Controls.Add(canvas);
         Controls.Add(status);
         Controls.Add(instructions);
@@ -126,13 +126,13 @@ internal sealed class GameWindow : Form
         private readonly Bitmap[] spiders;
         public LevelSession Session { get; }
 
-        public GameCanvas(Level[] levels, Bitmap[] tiles, Color[] rightPixels, Color[] leftPixels, Color[][] spiderPixels)
+        public GameCanvas(Level[] levels, int startingLevel, Bitmap[] tiles, Color[] rightPixels, Color[] leftPixels, Color[][] spiderPixels)
         {
             this.tiles = tiles;
             rightSprite = MakeSprite(rightPixels, 23, 16);
             leftSprite = MakeSprite(leftPixels, 23, 16);
             spiders = spiderPixels.Select(pixels => MakeSprite(pixels, Spider.Width, Spider.Height)).ToArray();
-            Session = new LevelSession(levels);
+            Session = new LevelSession(levels, startingLevel);
             DoubleBuffered = true;
             BackColor = Color.Black;
         }

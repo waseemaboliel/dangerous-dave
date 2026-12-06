@@ -145,6 +145,38 @@ Check(route.LevelNumber == 2 && !route.Completed && route.Score == 3300 && route
 string level2Route = "522222225222222222222222114100212105021222522222222222252222"
     + "222222222222111000000002100020002111222251222222111222251222"
     + "22211122521112402122230000003212222222222222222222222222222";
+var selectedLevel2 = new LevelSession(levels[..3], startingLevel: 2);
+Check(selectedLevel2.LevelNumber == 2 && selectedLevel2.Lives == 3 && selectedLevel2.Score == 0
+    && selectedLevel2.Player.X == levels[1].StartX && selectedLevel2.Player.Y == levels[1].StartY - PlayerMovement.Height,
+    "Selecting level 2 starts at its original spawn with three lives");
+RunRoute(selectedLevel2, level2Route, stopOnLevelChange: true);
+Check(selectedLevel2.LevelNumber == 3 && selectedLevel2.Lives == 3 && selectedLevel2.Score == 3000,
+    "Selecting level 2 still advances to level 3");
+selectedLevel2.Restart();
+Check(selectedLevel2.LevelNumber == 2 && selectedLevel2.Lives == 3 && selectedLevel2.Score == 0
+    && selectedLevel2.Player.X == levels[1].StartX,
+    "Restart returns to the selected starting level after progression");
+var selectedLevel3 = new LevelSession(levels[..3], startingLevel: 3);
+Check(selectedLevel3.LevelNumber == 3 && selectedLevel3.Lives == 3 && selectedLevel3.Score == 0
+    && selectedLevel3.Player.X == levels[2].StartX && selectedLevel3.Player.Y == levels[2].StartY - PlayerMovement.Height
+    && selectedLevel3.Spiders.Count == 2,
+    "Selecting level 3 starts at its original spawn with three lives and both spiders");
+RunRoute(selectedLevel3, "52222222225222", fire: true);
+for (int tick = 0; tick < 1000 && selectedLevel3.Deaths == 0; tick++)
+    selectedLevel3.Update(false, true, false);
+Check(selectedLevel3.Deaths == 1 && selectedLevel3.Lives == 2 && selectedLevel3.HasGun,
+    "Selected level retains normal death and pickup behavior");
+selectedLevel3.Restart();
+Check(selectedLevel3.LevelNumber == 3 && selectedLevel3.Lives == 3 && selectedLevel3.Deaths == 0
+    && selectedLevel3.Score == 0 && !selectedLevel3.HasGun && selectedLevel3.Spiders.Count == 2
+    && selectedLevel3.Level.Tiles.SequenceEqual(levels[2].Tiles),
+    "Restart restores the selected level, lives, enemies, and pickups");
+foreach (int invalidLevel in new[] { 0, 4 })
+{
+    try { _ = new LevelSession(levels[..3], invalidLevel); }
+    catch (ArgumentOutOfRangeException) { Console.WriteLine($"PASS: Invalid starting level {invalidLevel} is rejected"); continue; }
+    throw new Exception($"FAILED: Invalid starting level {invalidLevel} was accepted");
+}
 RunRoute(route, level2Route);
 Check(route.Completed && route.LevelNumber == 2 && route.HasTrophy && route.Lives == 3 && route.Score == 6300,
     "Original level 2 trophy and door are reachable without touching hazards");

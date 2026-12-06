@@ -5,6 +5,7 @@ namespace NativeDave;
 
 internal sealed class LevelViewer : Form
 {
+    private const int PlayableLevelCount = 3;
     private readonly Level[] levels;
     private readonly Bitmap[] tiles;
     private readonly MapCanvas map;
@@ -31,10 +32,11 @@ internal sealed class LevelViewer : Form
         var selector = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
         for (int i = 1; i <= levels.Length; i++)
             selector.Items.Add($"Level {i}");
-        var play = new Button { Text = "Play level 1", AutoSize = true };
+        var play = new Button { AutoSize = true };
         play.Click += (_, _) =>
         {
-            using var game = new GameWindow(levels[..3], tiles, playerRight, playerLeft, spiders);
+            using var game = new GameWindow(levels[..PlayableLevelCount], selector.SelectedIndex + 1,
+                tiles, playerRight, playerLeft, spiders);
             game.ShowDialog(this);
         };
         info = new Label { AutoSize = true, Padding = new Padding(8, 6, 0, 0) };
@@ -53,7 +55,12 @@ internal sealed class LevelViewer : Form
             map.Level = level;
             map.Invalidate();
             scroll.AutoScrollPosition = Point.Empty;
-            info.Text = $"Start: ({level.StartX}, {level.StartY}) pixels  |  Scroll horizontally to explore";
+            int selectedLevel = selector.SelectedIndex + 1;
+            play.Text = $"Play level {selectedLevel}";
+            play.Enabled = selectedLevel <= PlayableLevelCount;
+            info.Text = play.Enabled
+                ? $"Start: ({level.StartX}, {level.StartY}) pixels  |  Scroll horizontally to explore"
+                : "Levels 4-10 are available to view, but not yet playable.";
         };
         selector.SelectedIndex = 0;
     }
