@@ -2,34 +2,42 @@ namespace NativeDave;
 
 public sealed class LevelSession
 {
-    private readonly Level original;
-    public Level Level { get; }
-    public PlayerMovement Player { get; }
+    private readonly Level[] originals;
+    public Level Level { get; private set; }
+    public PlayerMovement Player { get; private set; }
     public int Score { get; private set; }
     public int Deaths { get; private set; }
+    public int Lives { get; private set; } = 3;
+    public int LevelNumber { get; private set; } = 1;
     public bool HasTrophy { get; private set; }
     public bool Completed { get; private set; }
+    public bool GameOver => Lives == 0;
 
-    public LevelSession(Level level)
+    public LevelSession(Level level) : this([level])
     {
-        original = level with { Tiles = (byte[])level.Tiles.Clone() };
-        Level = level with { Tiles = (byte[])level.Tiles.Clone() };
+    }
+
+    public LevelSession(IReadOnlyList<Level> levels)
+    {
+        if (levels.Count == 0)
+            throw new ArgumentException("At least one level is required.", nameof(levels));
+        originals = levels.Select(level => level with { Tiles = (byte[])level.Tiles.Clone() }).ToArray();
+        Level = originals[0] with { Tiles = (byte[])originals[0].Tiles.Clone() };
         Player = new PlayerMovement(Level);
     }
 
     public void Restart()
     {
-        Array.Copy(original.Tiles, Level.Tiles, original.Tiles.Length);
         Score = 0;
         Deaths = 0;
-        HasTrophy = false;
+        Lives = 3;
         Completed = false;
-        Player.Reset();
+        LoadLevel(1);
     }
 
     public void Update(bool left, bool right, bool jump)
     {
-        if (Completed) return;
+        if (Completed || GameOver) return;
         Player.Update(left, right, jump);
 
         int leftTile = (int)MathF.Floor(Player.X / 16);
@@ -44,7 +52,8 @@ public sealed class LevelSession
             if (tile is >= 6 and <= 9 or >= 36 and <= 40)
             {
                 Deaths++;
-                Player.Reset();
+                Lives--;
+                if (!GameOver) Player.Reset();
                 return;
             }
         }
@@ -57,7 +66,10 @@ public sealed class LevelSession
             if (tile == 2 && HasTrophy)
             {
                 AddScore(2000);
-                Completed = true;
+                if (LevelNumber < originals.Length)
+                    LoadLevel(LevelNumber + 1);
+                else
+                    Completed = true;
                 return;
             }
             if (tile is >= 10 and <= 14)
@@ -84,6 +96,15 @@ public sealed class LevelSession
                 Level.Tiles[index] = 0;
             }
         }
+    }
+
+    private void LoadLevel(int number)
+    {
+        LevelNumber = number;
+        Level original = originals[number - 1];
+        Level = original with { Tiles = (byte[])original.Tiles.Clone() };
+        Player = new PlayerMovement(Level);
+        HasTrophy = false;
     }
 
     private void AddScore(int points) => Score = Math.Min(99999, Score + points);

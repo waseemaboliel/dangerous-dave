@@ -6,7 +6,7 @@ public sealed class PlayerMovement
     public const int Height = 16;
     public const int ViewWidth = 320;
     private const float Speed = 100f;
-    private const float Gravity = 600f;
+    private const float Gravity = 500f;
     private const float JumpSpeed = 230f;
     private const float Step = 1f / 60f;
     private readonly Level level;
@@ -81,7 +81,8 @@ public sealed class PlayerMovement
             : (int)MathF.Floor(target / 16);
         Y = distance > 0 ? row * 16 - Height : (row + 1) * 16;
         OnGround = distance > 0;
-        verticalSpeed = 0;
+        // Keep the remaining upward momentum while a ceiling blocks the jump.
+        if (OnGround) verticalSpeed = 0;
     }
 
     private bool Collides(float x, float y)

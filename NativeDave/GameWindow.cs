@@ -16,9 +16,9 @@ internal sealed class GameWindow : Form
     private bool jumpUp;
     private bool jumpSpace;
 
-    public GameWindow(Level level, Bitmap[] tiles, Color[] rightSprite, Color[] leftSprite)
+    public GameWindow(Level[] levels, Bitmap[] tiles, Color[] rightSprite, Color[] leftSprite)
     {
-        Text = "Dangerous Dave - level 1 prototype";
+        Text = "Dangerous Dave - game prototype";
         ClientSize = new Size(960, 550);
         MinimumSize = new Size(400, 270);
         StartPosition = FormStartPosition.CenterParent;
@@ -31,7 +31,7 @@ internal sealed class GameWindow : Form
             TextAlign = ContentAlignment.MiddleCenter
         };
         status = new Label { Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleCenter };
-        canvas = new GameCanvas(level, tiles, rightSprite, leftSprite) { Dock = DockStyle.Fill };
+        canvas = new GameCanvas(levels, tiles, rightSprite, leftSprite) { Dock = DockStyle.Fill };
         Controls.Add(canvas);
         Controls.Add(status);
         Controls.Add(instructions);
@@ -75,9 +75,11 @@ internal sealed class GameWindow : Form
     private void UpdateStatus()
     {
         LevelSession game = canvas.Session;
-        status.Text = game.Completed
-            ? $"Level 1 complete!  |  Score: {game.Score}  |  R: play again"
-            : $"Score: {game.Score}  |  Trophy: {(game.HasTrophy ? "YES - find the door" : "NO - find the trophy")}  |  Deaths: {game.Deaths}";
+        status.Text = game.GameOver
+            ? $"Game over  |  Score: {game.Score}  |  R: play again"
+            : game.Completed
+                ? $"Level {game.LevelNumber} complete!  |  Score: {game.Score}  |  R: play again"
+                : $"Level: {game.LevelNumber}  |  Lives: {game.Lives}  |  Score: {game.Score}  |  Trophy: {(game.HasTrophy ? "YES - find the door" : "NO - find the trophy")}";
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -114,12 +116,12 @@ internal sealed class GameWindow : Form
         private readonly Bitmap leftSprite;
         public LevelSession Session { get; }
 
-        public GameCanvas(Level level, Bitmap[] tiles, Color[] rightPixels, Color[] leftPixels)
+        public GameCanvas(Level[] levels, Bitmap[] tiles, Color[] rightPixels, Color[] leftPixels)
         {
             this.tiles = tiles;
             rightSprite = MakeSprite(rightPixels);
             leftSprite = MakeSprite(leftPixels);
-            Session = new LevelSession(level);
+            Session = new LevelSession(levels);
             DoubleBuffered = true;
             BackColor = Color.Black;
         }

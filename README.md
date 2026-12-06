@@ -1,8 +1,8 @@
 # Dangerous Dave native remake
 
 A C# project exploring a native Windows remake of the original DOS game.
-It currently includes a viewer for all ten maps and an early movement prototype
-for level 1. See [plan.md](plan.md) for the next steps.
+It currently includes a viewer for all ten maps and an early playable prototype
+for levels 1 and 2. See [plan.md](plan.md) for the next steps.
 
 ## Requirements
 
@@ -39,12 +39,12 @@ level 1** to try the prototype:
 
 Movement and collisions are approximate and have not yet been matched to the
 original game. Collect treasures for points, get the trophy, and reach the
-door to complete level 1. Fire and water return Dave to the start; this
-prototype has unlimited retries and keeps collected items and score after a
-death. R restarts the level and clears progress.
+door to advance to level 2. Fire and water cost one of three lives; collected
+items and score are retained on respawn. After the last life, press R to start
+again. R always restarts the campaign from level 1 and clears progress.
 
-Enemies, lives, sound, weapons, jetpack, warp zones, and progression to the
-next level are not implemented yet.
+The prototype ends after level 2. Enemies, extra lives from points, sound,
+weapons, jetpack, and warp zones are not implemented yet.
 
 ## Verify
 

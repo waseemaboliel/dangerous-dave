@@ -34,7 +34,7 @@ internal sealed class LevelViewer : Form
         var play = new Button { Text = "Play level 1", AutoSize = true };
         play.Click += (_, _) =>
         {
-            using var game = new GameWindow(levels[0], tiles, playerRight, playerLeft);
+            using var game = new GameWindow(levels[..2], tiles, playerRight, playerLeft);
             game.ShowDialog(this);
         };
         info = new Label { AutoSize = true, Padding = new Padding(8, 6, 0, 0) };
