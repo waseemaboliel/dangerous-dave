@@ -46,9 +46,16 @@ jetpack, Up/Space or Down to fly, and Escape to return to the viewer. Jetpack
 fuel cannot currently be refilled; restart if it runs out before reaching the
 door.
 
+The game now loads original EGA frames for walking, raised-arm jumping, jetpack
+flight, spiders, projectiles, and explosions. Fire, water, and trophies animate,
+and an original-style HUD displays score, lives, equipment, and fuel. Death
+briefly shows an explosion before respawning. The viewer remains static.
+
 Physics, collisions, and interactions are provisional and have not yet been
 compared against DOSBox. Spider movement, shot timing, and jetpack behavior
-are approximations. Extra lives from points, sound, warp zones, other enemy
+are approximations. Animation timing, HUD layout, and death timing also need
+comparison with the original. The first three levels are not yet verified as
+exact reproductions. Extra lives from points, sound, warp zones, other enemy
 types, and progression beyond level 3 are not implemented. Monster behavior
 and sounds still need investigation.
 The original level's spider path is a wide loop; the current local orbit is
@@ -128,3 +135,4 @@ dotnet run --project .\NativeDave.Tests\NativeDave.Tests.csproj
 - [ModdingWiki: Dangerous Dave](https://moddingwiki.shikadi.net/wiki/Dangerous_Dave)
 - [ModdingWiki: Dangerous Dave level format](https://moddingwiki.shikadi.net/wiki/Dangerous_Dave_Level_format)
 - [ModdingWiki: Dangerous Dave tileset format](https://moddingwiki.shikadi.net/wiki/Dangerous_Dave_Tileset_Format)
+- [Let's Make Dangerous Dave: game behavior and graphics](https://www.maizure.org/projects/lets-make-dangerous-dave/index.html)

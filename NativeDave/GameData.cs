@@ -5,6 +5,8 @@ namespace NativeDave;
 
 public sealed record PathStep(sbyte X, sbyte Y);
 public sealed record MonsterSpawn(int X, int Y, int PathOffset, int Calmness);
+public sealed record GameSprites(Color[][] Player, Color[][] Spiders, Color[][] PlayerShots,
+    Color[][] EnemyShots, Color[][] Explosions, Color[][] Hud, Color[][] Digits);
 public sealed record Level(byte[] Tiles, int StartX, int StartY, byte MotionFlags)
 {
     public PathStep[] Path { get; init; } = [];
@@ -107,9 +109,30 @@ public static class GameData
 
     public static Color[] ReadPlayerSprite(byte[] data, bool facingLeft)
     {
-        int spriteIndex = facingLeft ? 73 : 57;
+        return ReadMaskedPlayerSprite(data, facingLeft ? 73 : 57, 28);
+    }
+
+    public static GameSprites ReadGameSprites(byte[] data)
+    {
+        (int index, int maskOffset)[] playerFrames =
+        [
+            (57, 28), (53, 28), (61, 28), (109, 8), (149, 24), (153, 24), (157, 24),
+            (73, 28), (69, 28), (77, 28), (113, 8), (161, 24), (165, 24), (169, 24)
+        ];
+        return new GameSprites(
+            playerFrames.Select(frame => ReadMaskedPlayerSprite(data, frame.index, frame.maskOffset)).ToArray(),
+            ReadSpiderSprites(data),
+            ReadTransparentSprites(data, [349, 353], 15, 3),
+            ReadTransparentSprites(data, [325, 329, 333, 337, 341, 345], 19, 3),
+            ReadTransparentSprites(data, [357, 361, 365, 369], 15, 13),
+            ReadHudSprites(data),
+            Enumerable.Range(391, 10).Select(index => ReadSizedImage(data, index, 7, 10)).ToArray());
+    }
+
+    private static Color[] ReadMaskedPlayerSprite(byte[] data, int spriteIndex, int maskOffset)
+    {
         var (sprite, width, height) = ReadEgaImage(data, spriteIndex);
-        var (mask, maskWidth, maskHeight) = ReadEgaImage(data, spriteIndex + 28);
+        var (mask, maskWidth, maskHeight) = ReadEgaImage(data, spriteIndex + maskOffset);
         if (width != 23 || height != 16 || maskWidth != width || maskHeight != height)
             throw new InvalidDataException("EGADAVE.DAV has unexpected player sprite dimensions.");
 
@@ -125,12 +148,17 @@ public static class GameData
 
     public static Color[][] ReadSpiderSprites(byte[] data)
     {
-        var frames = new Color[4][];
-        for (int i = 0; i < frames.Length; i++)
+        return ReadTransparentSprites(data, [197, 201, 205, 209], 27, 15);
+    }
+
+    private static Color[][] ReadTransparentSprites(byte[] data, int[] indices, int expectedWidth, int expectedHeight)
+    {
+        var frames = new Color[indices.Length][];
+        for (int i = 0; i < indices.Length; i++)
         {
-            var (pixels, width, height) = ReadEgaImage(data, 197 + i * 4);
-            if (width != 27 || height != 15)
-                throw new InvalidDataException("EGADAVE.DAV has unexpected spider sprite dimensions.");
+            var (pixels, width, height) = ReadEgaImage(data, indices[i]);
+            if (width != expectedWidth || height != expectedHeight)
+                throw new InvalidDataException($"EGADAVE.DAV has unexpected dimensions for image {indices[i]}.");
             for (int pixel = 0; pixel < pixels.Length; pixel++)
                 if (pixels[pixel].ToArgb() == Color.Black.ToArgb()) pixels[pixel] = Color.Transparent;
             frames[i] = pixels;
@@ -138,15 +166,40 @@ public static class GameData
         return frames;
     }
 
+    private static Color[][] ReadHudSprites(byte[] data)
+    {
+        return
+        [
+            ReadSizedImage(data, 373, 61, 11),
+            ReadSizedImage(data, 374, 61, 11),
+            ReadSizedImage(data, 375, 61, 11),
+            ReadSizedImage(data, 376, 61, 11),
+            ReadSizedImage(data, 377, 61, 11),
+            ReadSizedImage(data, 378, 175, 14),
+            ReadSizedImage(data, 381, 129, 12),
+            ReadSizedImage(data, 386, 15, 11)
+        ];
+    }
+
+    private static Color[] ReadSizedImage(byte[] data, int index, int expectedWidth, int expectedHeight)
+    {
+        var (pixels, width, height) = ReadEgaImage(data, index);
+        if (width != expectedWidth || height != expectedHeight)
+            throw new InvalidDataException($"EGADAVE.DAV has unexpected dimensions for image {index}.");
+        return pixels;
+    }
+
     private static (Color[] Pixels, int Width, int Height) ReadEgaImage(byte[] data, int index)
     {
         if (data.Length < 4)
             throw new InvalidDataException("EGADAVE.DAV is too short to contain the image table.");
         uint count = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(0, 4));
-        if (count <= index + 1 || count > (data.Length - 4) / 4)
+        if (count <= index || count > (data.Length - 4) / 4)
             throw new InvalidDataException("EGADAVE.DAV has an invalid image table.");
         uint offset = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(4 + index * 4, 4));
-        uint next = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8 + index * 4, 4));
+        uint next = index + 1 < count
+            ? BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(8 + index * 4, 4))
+            : (uint)data.Length;
         if (offset < 4 + count * 4 || next > data.Length || next < offset || next - offset < 4)
             throw new InvalidDataException($"EGADAVE.DAV has invalid data for image {index}.");
         int width = BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan((int)offset, 2));

@@ -20,10 +20,8 @@ internal static class Program
             var levels = GameData.ReadLevels(File.ReadAllBytes(Path.Combine(gameDirectory, "DAVE.EXE")));
             byte[] ega = File.ReadAllBytes(Path.Combine(gameDirectory, "EGADAVE.DAV"));
             var tiles = GameData.ReadEgaTiles(ega);
-            var playerRight = GameData.ReadPlayerSprite(ega, false);
-            var playerLeft = GameData.ReadPlayerSprite(ega, true);
-            var spiders = GameData.ReadSpiderSprites(ega);
-            Application.Run(new LevelViewer(levels, tiles, playerRight, playerLeft, spiders));
+            var sprites = GameData.ReadGameSprites(ega);
+            Application.Run(new LevelViewer(levels, tiles, sprites));
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)

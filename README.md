@@ -50,13 +50,20 @@ selected and restores the spiders.
 Only one player shot can be active at a time; it disappears on impact or when
 it leaves the visible screen.
 
+The game uses the original EGA artwork for walking, jumping, jetpack flight,
+spiders, shots, explosions, animated fire, water and trophies, plus an
+original-style score and equipment display. After a death, a brief explosion
+plays before Dave respawns.
+
 The prototype ends after level 3. The jetpack has limited fuel and cannot be
 refilled; if it runs out before you reach the door, restart with R. Spider
 movement, shots, and jetpack behavior are provisional rather than exact
 recreations. Spiders circle near their starting positions rather than using
 the original level's wide path. Fire edges and trophy/jetpack pickups have
 slightly forgiving collision boundaries. Extra lives from points, sound, warp
-zones, and later levels are not implemented yet.
+zones, and later levels are not implemented yet. Animation timing, HUD layout,
+death timing, and gameplay have not been fully matched against the DOS game;
+the first three levels are playable but not yet verified as exact reproductions.
 
 ## Verify
 
@@ -71,3 +78,4 @@ dotnet run --project .\NativeDave.Tests\NativeDave.Tests.csproj
 - [Dangerous Dave reverse engineering and level editor](https://github.com/yo-yo-yo-jbo/dangerous_dave)
 - [ModdingWiki: Dangerous Dave level format](https://moddingwiki.shikadi.net/wiki/Dangerous_Dave_Level_format)
 - [ModdingWiki: Dangerous Dave tileset format](https://moddingwiki.shikadi.net/wiki/Dangerous_Dave_Tileset_Format)
+- [Let's Make Dangerous Dave: game behavior and graphics](https://www.maizure.org/projects/lets-make-dangerous-dave/index.html)

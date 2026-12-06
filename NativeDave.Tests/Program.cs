@@ -39,6 +39,22 @@ foreach (bool left in new[] { false, true })
 Color[][] spiders = GameData.ReadSpiderSprites(ega);
 Check(spiders.Length == 4 && spiders.All(frame => frame.Length == Spider.Width * Spider.Height
     && frame.Any(pixel => pixel.A == 0) && frame.Any(pixel => pixel.A == 255)), "Spider animation frames load with transparency");
+GameSprites sprites = GameData.ReadGameSprites(ega);
+Check(sprites.Player.Length == 14 && sprites.Player.All(frame => frame.Length == 23 * 16
+    && frame.Any(pixel => pixel.A == 0) && frame.Any(pixel => pixel.A == 255)),
+    "All walking, jumping, and jetpack frames load with their masks");
+Check(!sprites.Player[(int)PlayerFrame.JumpRight].SequenceEqual(sprites.Player[(int)PlayerFrame.StandRight])
+    && !sprites.Player[(int)PlayerFrame.JetRight1].SequenceEqual(sprites.Player[(int)PlayerFrame.JumpRight])
+    && !sprites.Player[(int)PlayerFrame.JumpLeft].SequenceEqual(sprites.Player[(int)PlayerFrame.StandLeft]),
+    "Jumping and jetpack use distinct original player graphics");
+Check(sprites.PlayerShots.Length == 2 && sprites.PlayerShots.All(frame => frame.Length == 15 * 3)
+    && sprites.EnemyShots.Length == 6 && sprites.EnemyShots.All(frame => frame.Length == 19 * 3)
+    && sprites.Explosions.Length == 4 && sprites.Explosions.All(frame => frame.Length == 15 * 13),
+    "Projectile and explosion animation frames load");
+Check(sprites.Hud.Length == 8 && sprites.Digits.Length == 10
+    && sprites.Digits.All(frame => frame.Length == 7 * 10)
+    && !sprites.Digits[9].SequenceEqual(sprites.Digits[0]),
+    "Original HUD and all ten digits, including the final image, load");
 ExpectInvalid(() => GameData.ReadLevels(exe[..100]), "Truncated executable");
 byte[] modifiedExe = (byte[])exe.Clone();
 modifiedExe[0] ^= 1;
@@ -49,6 +65,8 @@ Array.Fill(modifiedEga, (byte)0xff, 4, 4);
 ExpectInvalid(() => GameData.ReadEgaTiles(modifiedEga), "Invalid EGA tile offset");
 ExpectInvalid(() => GameData.ReadPlayerSprite(ega[..100], false), "Truncated player sprite table");
 ExpectInvalid(() => GameData.ReadSpiderSprites(ega[..100]), "Truncated spider sprite table");
+ExpectInvalid(() => GameData.ReadGameSprites(ega[..100]), "Truncated game animation table");
+ExpectInvalid(() => GameData.ReadGameSprites(ega[..^9]), "Truncated final HUD digit");
 
 byte[] map = new byte[GameData.Width * GameData.Height];
 for (int x = 0; x < GameData.Width; x++) map[9 * GameData.Width + x] = 17;
@@ -75,6 +93,30 @@ Check(movement.X == 0, "Player cannot leave the left edge");
 var openMap = new byte[GameData.Width * GameData.Height];
 for (int x = 0; x < GameData.Width; x++) openMap[9 * GameData.Width + x] = 17;
 var openMovement = new PlayerMovement(new Level(openMap, 32, 144, 0x24));
+Check(GameAnimation.Player(openMovement, false, 0) == PlayerFrame.StandRight,
+    "Standing Dave uses the idle frame");
+openMovement.Update(false, true, false);
+Check(GameAnimation.Player(openMovement, false, 0) == PlayerFrame.WalkRight1
+    && GameAnimation.Player(openMovement, false, 16) == PlayerFrame.WalkRight2,
+    "Walking Dave cycles through different frames");
+openMovement.Update(false, false, true);
+Check(GameAnimation.Player(openMovement, false, 0) == PlayerFrame.JumpRight
+    && GameAnimation.Player(openMovement, true, 0) == PlayerFrame.JetRight1
+    && GameAnimation.Player(openMovement, true, 16) == PlayerFrame.JetRight3,
+    "Airborne and jetpack states select their own animation frames");
+openMovement.Update(true, false, false, flying: true);
+Check(GameAnimation.Player(openMovement, false, 0) == PlayerFrame.JumpLeft
+    && GameAnimation.Player(openMovement, true, 0) == PlayerFrame.JetLeft1,
+    "Airborne and jetpack graphics follow Dave's direction");
+openMovement.Reset();
+foreach ((byte tile, byte next, byte last) in new (byte, byte, byte)[]
+    { (6, 7, 9), (10, 11, 14), (25, 26, 28), (36, 37, 40) })
+{
+    Check(GameAnimation.Tile(tile, 0, 0) == tile && GameAnimation.Tile(tile, 0, 10) == next
+        && GameAnimation.Tile(tile, 0, (last - tile + 1) * 10) == tile,
+        $"Animated tile {tile} advances and loops");
+}
+Check(GameAnimation.Tile(17, 0, 30) == 17, "Solid tiles are not animated");
 for (int i = 0; i < 300; i++) openMovement.Update(false, true, false);
 Check(openMovement.CameraX > 0 && openMovement.CameraX <= 1280, "Camera follows movement and stays in bounds");
 var firstLevel = new PlayerMovement(levels[0]);

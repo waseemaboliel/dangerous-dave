@@ -19,6 +19,7 @@ public sealed class PlayerMovement
     public float Y { get; private set; }
     public bool OnGround { get; private set; }
     public bool FacingLeft { get; private set; }
+    public bool IsMoving { get; private set; }
     public float CameraX => Math.Clamp(X + Width / 2f - ViewWidth / 2f, 0, GameData.Width * 16 - ViewWidth);
 
     public PlayerMovement(Level level)
@@ -35,17 +36,20 @@ public sealed class PlayerMovement
         OnGround = Collides(X, Y + 0.01f);
         groundGrace = OnGround ? GroundGraceTicks : 0;
         FacingLeft = false;
+        IsMoving = false;
         jumpHeld = false;
     }
 
     public void Update(bool left, bool right, bool jump, bool flying = false, bool down = false)
     {
+        float previousX = X;
         int direction = (right ? 1 : 0) - (left ? 1 : 0);
         if (direction != 0)
         {
             FacingLeft = direction < 0;
             MoveHorizontal(direction * Speed * Step);
         }
+        IsMoving = X != previousX;
         if (flying)
         {
             verticalSpeed = 0;
