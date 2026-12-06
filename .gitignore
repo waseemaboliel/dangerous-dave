@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+.vs/
+*.user
+
+# Local game data and DOSBox installation
+/dave/
+/DOSBOX/
+/stdout.txt
+/stderr.txt
