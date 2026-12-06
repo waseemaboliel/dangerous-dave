@@ -73,6 +73,49 @@ Check(openMovement.CameraX > 0 && openMovement.CameraX <= 1280, "Camera follows 
 var firstLevel = new PlayerMovement(levels[0]);
 for (int i = 0; i < 40; i++) firstLevel.Update(false, true, i == 0);
 Check(firstLevel.OnGround && firstLevel.Y == 96 && firstLevel.X > 64, "Player can jump onto the first level platform");
+var route = new LevelSession(levels[0]);
+for (int i = 0; i < 40; i++) route.Update(false, true, i == 0);
+for (int i = 0; i < 21; i++) route.Update(false, true, false);
+for (int i = 0; i < 20; i++) route.Update(false, true, i == 0);
+for (int i = 0; i < 30; i++) route.Update(false, false, false);
+for (int i = 0; i < 30; i++) route.Update(false, true, i == 0);
+for (int i = 0; i < 30; i++) route.Update(false, false, false);
+Check(route.HasTrophy && !route.Completed && route.Score == 1200, "Original level 1 trophy is reachable");
+for (int i = 0; i < 65; i++) route.Update(false, true, false);
+for (int i = 0; i < 80 && !route.Completed; i++) route.Update(true, false, false);
+Check(route.Completed && route.Score == 3200, "Original level 1 can be completed through normal movement");
+
+byte[] objectiveMap = (byte[])openMap.Clone();
+objectiveMap[8 * GameData.Width + 3] = 2;
+objectiveMap[8 * GameData.Width + 4] = 47;
+objectiveMap[8 * GameData.Width + 5] = 10;
+var originalLevel = new Level(objectiveMap, 32, 144, 0x24);
+var session = new LevelSession(originalLevel);
+for (int i = 0; i < 11; i++) session.Update(false, true, false);
+Check(!session.Completed && !session.HasTrophy && session.Score == 0, "Door does not finish the level without a trophy");
+for (int i = 0; i < 20; i++) session.Update(false, true, false);
+Check(session.HasTrophy && session.Score == 1100 && session.Level.Tiles[8 * GameData.Width + 4] == 0
+    && session.Level.Tiles[8 * GameData.Width + 5] == 0, "Items and trophy are collected once and scored");
+for (int i = 0; i < 40 && !session.Completed; i++) session.Update(true, false, false);
+Check(session.Completed && session.Score == 3100, "Returning to the door with the trophy completes the level");
+for (int i = 0; i < 10; i++) session.Update(false, true, false);
+Check(session.Score == 3100, "Completed level does not award the door repeatedly");
+session.Restart();
+Check(!session.Completed && !session.HasTrophy && session.Score == 0 && session.Deaths == 0
+    && session.Level.Tiles[8 * GameData.Width + 4] == 47 && session.Level.Tiles[8 * GameData.Width + 5] == 10
+    && originalLevel.Tiles[8 * GameData.Width + 4] == 47, "Restart restores items without modifying the original level");
+
+foreach (byte hazard in new byte[] { 6, 9, 36, 40 })
+{
+    byte[] hazardMap = (byte[])openMap.Clone();
+    hazardMap[8 * GameData.Width + 3] = 48;
+    hazardMap[8 * GameData.Width + 5] = hazard;
+    var hazardSession = new LevelSession(new Level(hazardMap, 32, 144, 0x24));
+    for (int i = 0; i < 40 && hazardSession.Deaths == 0; i++) hazardSession.Update(false, true, false);
+    Check(hazardSession.Deaths == 1 && hazardSession.Player.X == 32 && hazardSession.Player.Y == 128
+        && hazardSession.Score == 50 && hazardSession.Level.Tiles[8 * GameData.Width + 3] == 0,
+        $"Hazard {hazard} respawns player and retains collected items");
+}
 Console.WriteLine("All checks passed.");
 
 static void Check(bool condition, string name)

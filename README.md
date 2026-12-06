@@ -38,8 +38,13 @@ level 1** to try the prototype:
 - R: restart; Escape: return to the viewer
 
 Movement and collisions are approximate and have not yet been matched to the
-original game. Collectibles, hazards, enemies, scoring, and level completion
-are not implemented.
+original game. Collect treasures for points, get the trophy, and reach the
+door to complete level 1. Fire and water return Dave to the start; this
+prototype has unlimited retries and keeps collected items and score after a
+death. R restarts the level and clears progress.
+
+Enemies, lives, sound, weapons, jetpack, warp zones, and progression to the
+next level are not implemented yet.
 
 ## Verify
 

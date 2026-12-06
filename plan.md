@@ -31,13 +31,16 @@ copying its code or redistributing its assets.
 The C# Windows app reads all ten level grids and original EGA tiles without
 changing the game files. The viewer can launch an early level 1 movement
 prototype with the original masked player sprites, walking, jumping, basic
-tile collisions, and a following camera. Use Left/Right to move, Space or Up
-to jump, R to restart, and Escape to return to the viewer.
+tile collisions, and a following camera. Treasures increase the score; taking
+the trophy and reaching the door completes level 1. Fire and water return Dave
+to the start with collected items and score retained, using unlimited retries
+for now. R restarts the level and clears progress. Use Left/Right to move,
+Space or Up to jump, and Escape to return to the viewer.
 
-Physics and collision classifications are provisional and have not yet been
-compared against DOSBox. Items cannot yet be collected, hazards do not hurt,
-and enemies, scoring, sound, and level completion are not implemented. Monster
-paths and sounds still need investigation.
+Physics, collisions, and interactions are provisional and have not yet been
+compared against DOSBox. Enemies, lives, sound, weapons, jetpack, warp zones,
+and progression to level 2 are not implemented. Monster paths and sounds still
+need investigation.
 
 From this folder, run:
 
@@ -71,8 +74,10 @@ dotnet run --project .\NativeDave.Tests\NativeDave.Tests.csproj
    - Done when the first level can be navigated reliably in Windows without
      DOSBox and the basic movement has been compared with the original.
 3. **Implement game mechanics**
-   - Add collectibles, trophy and door progression, hazards, enemies, weapons,
-     jetpack, scoring, lives, sound, and warp zones as their behavior is verified.
+   - In progress: treasures, scoring, trophy, door, and fire/water hazards work
+     in the level 1 prototype; compare their behavior with the original.
+   - Add enemies, weapons, jetpack, lives, sound, warp zones, and transitions
+     between levels as their behavior is verified.
    - Compare movement, interactions, and progression against the DOS version.
    - Done when the original ten levels can be played through.
 4. **Support custom levels**

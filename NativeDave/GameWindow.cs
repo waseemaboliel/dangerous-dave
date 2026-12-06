@@ -6,6 +6,7 @@ namespace NativeDave;
 internal sealed class GameWindow : Form
 {
     private readonly GameCanvas canvas;
+    private readonly Label status;
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 16 };
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private double lastTime;
@@ -17,8 +18,8 @@ internal sealed class GameWindow : Form
 
     public GameWindow(Level level, Bitmap[] tiles, Color[] rightSprite, Color[] leftSprite)
     {
-        Text = "Dangerous Dave - movement prototype";
-        ClientSize = new Size(960, 520);
+        Text = "Dangerous Dave - level 1 prototype";
+        ClientSize = new Size(960, 550);
         MinimumSize = new Size(400, 270);
         StartPosition = FormStartPosition.CenterParent;
         KeyPreview = true;
@@ -29,8 +30,10 @@ internal sealed class GameWindow : Form
             Height = 36,
             TextAlign = ContentAlignment.MiddleCenter
         };
+        status = new Label { Dock = DockStyle.Top, Height = 30, TextAlign = ContentAlignment.MiddleCenter };
         canvas = new GameCanvas(level, tiles, rightSprite, leftSprite) { Dock = DockStyle.Fill };
         Controls.Add(canvas);
+        Controls.Add(status);
         Controls.Add(instructions);
         KeyDown += OnKeyDown;
         KeyUp += OnKeyUp;
@@ -42,11 +45,13 @@ internal sealed class GameWindow : Form
             lastTime = now;
             while (accumulated >= 1.0 / 60.0)
             {
-                canvas.Player.Update(left, right, jumpUp || jumpSpace);
+                canvas.Session.Update(left, right, jumpUp || jumpSpace);
                 accumulated -= 1.0 / 60.0;
             }
+            UpdateStatus();
             canvas.Invalidate();
         };
+        UpdateStatus();
         Shown += (_, _) => { lastTime = clock.Elapsed.TotalSeconds; timer.Start(); };
     }
 
@@ -58,12 +63,21 @@ internal sealed class GameWindow : Form
             case Keys.Right: right = true; break;
             case Keys.Up: jumpUp = true; break;
             case Keys.Space: jumpSpace = true; break;
-            case Keys.R: canvas.Player.Reset(); break;
+            case Keys.R: canvas.Session.Restart(); UpdateStatus(); canvas.Invalidate(); break;
             case Keys.Escape: Close(); break;
             default: return;
         }
+
         e.Handled = true;
         e.SuppressKeyPress = true;
+    }
+
+    private void UpdateStatus()
+    {
+        LevelSession game = canvas.Session;
+        status.Text = game.Completed
+            ? $"Level 1 complete!  |  Score: {game.Score}  |  R: play again"
+            : $"Score: {game.Score}  |  Trophy: {(game.HasTrophy ? "YES - find the door" : "NO - find the trophy")}  |  Deaths: {game.Deaths}";
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -95,19 +109,17 @@ internal sealed class GameWindow : Form
 
     private sealed class GameCanvas : Control
     {
-        private readonly Level level;
         private readonly Bitmap[] tiles;
         private readonly Bitmap rightSprite;
         private readonly Bitmap leftSprite;
-        public PlayerMovement Player { get; }
+        public LevelSession Session { get; }
 
         public GameCanvas(Level level, Bitmap[] tiles, Color[] rightPixels, Color[] leftPixels)
         {
-            this.level = level;
             this.tiles = tiles;
             rightSprite = MakeSprite(rightPixels);
             leftSprite = MakeSprite(leftPixels);
-            Player = new PlayerMovement(level);
+            Session = new LevelSession(level);
             DoubleBuffered = true;
             BackColor = Color.Black;
         }
@@ -133,16 +145,16 @@ internal sealed class GameWindow : Form
             e.Graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
             e.Graphics.PixelOffsetMode = PixelOffsetMode.Half;
             e.Graphics.SetClip(new RectangleF(0, 0, 320, 160));
-            int camera = (int)Player.CameraX;
+            int camera = (int)Session.Player.CameraX;
             for (int y = 0; y < GameData.Height; y++)
             for (int x = 0; x < GameData.Width; x++)
             {
                 int screenX = x * 16 - camera;
                 if (screenX < -16 || screenX >= 320) continue;
-                e.Graphics.DrawImage(tiles[level.Tiles[y * GameData.Width + x]], screenX, y * 16, 16, 16);
+                e.Graphics.DrawImage(tiles[Session.Level.Tiles[y * GameData.Width + x]], screenX, y * 16, 16, 16);
             }
-            Bitmap sprite = Player.FacingLeft ? leftSprite : rightSprite;
-            e.Graphics.DrawImage(sprite, (int)Player.X - camera, (int)Player.Y, 23, 16);
+            Bitmap sprite = Session.Player.FacingLeft ? leftSprite : rightSprite;
+            e.Graphics.DrawImage(sprite, (int)Session.Player.X - camera, (int)Session.Player.Y, 23, 16);
         }
 
         protected override void Dispose(bool disposing)
