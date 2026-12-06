@@ -1,9 +1,8 @@
 # Dangerous Dave native remake
 
 A C# project exploring a native Windows remake of the original DOS game.
-Currently it is a **level viewer**, not a playable game: it displays the ten
-original level maps using their EGA tiles. See [plan.md](plan.md) for the next
-steps.
+It currently includes a viewer for all ten maps and an early movement prototype
+for level 1. See [plan.md](plan.md) for the next steps.
 
 ## Requirements
 
@@ -31,7 +30,16 @@ To use game files from another folder:
 dotnet run --project .\NativeDave\NativeDave.csproj -- "C:\path\to\game"
 ```
 
-Select a level and use the horizontal scrollbar to explore it.
+Select a level and use the horizontal scrollbar to explore it. Click **Play
+level 1** to try the prototype:
+
+- Left/Right arrows: move
+- Space or Up: jump
+- R: restart; Escape: return to the viewer
+
+Movement and collisions are approximate and have not yet been matched to the
+original game. Collectibles, hazards, enemies, scoring, and level completion
+are not implemented.
 
 ## Verify
 

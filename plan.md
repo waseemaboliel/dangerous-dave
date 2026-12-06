@@ -28,10 +28,16 @@ copying its code or redistributing its assets.
 
 ## Current progress
 
-The first C# tool is a Windows level viewer. It reads all ten level grids and
-the original EGA tiles without changing the game files. Select a level and use
-the horizontal scrollbar to explore it. This is an inspection tool, not yet
-the playable remake. Monster paths, sounds, and gameplay remain to be examined.
+The C# Windows app reads all ten level grids and original EGA tiles without
+changing the game files. The viewer can launch an early level 1 movement
+prototype with the original masked player sprites, walking, jumping, basic
+tile collisions, and a following camera. Use Left/Right to move, Space or Up
+to jump, R to restart, and Escape to return to the viewer.
+
+Physics and collision classifications are provisional and have not yet been
+compared against DOSBox. Items cannot yet be collected, hazards do not hurt,
+and enemies, scoring, sound, and level completion are not implemented. Monster
+paths and sounds still need investigation.
 
 From this folder, run:
 
@@ -59,9 +65,11 @@ dotnet run --project .\NativeDave.Tests\NativeDave.Tests.csproj
    - Done when a small inspection tool can read all ten level grids and report
      meaningful errors for an unsupported or damaged executable.
 2. **Create a native playable slice**
-   - Set up the C# project and read the user's original data without changing it.
-   - Render a level and implement scrolling, movement, jumping, and collisions.
-   - Done when the first level can be navigated in Windows without DOSBox.
+   - Done: set up the C# project and read the original data without changing it.
+   - In progress: level 1 has basic walking, jumping, collisions, and scrolling;
+     compare and refine movement and collision behavior against DOSBox.
+   - Done when the first level can be navigated reliably in Windows without
+     DOSBox and the basic movement has been compared with the original.
 3. **Implement game mechanics**
    - Add collectibles, trophy and door progression, hazards, enemies, weapons,
      jetpack, scoring, lives, sound, and warp zones as their behavior is verified.

@@ -18,8 +18,11 @@ internal static class Program
         {
             string gameDirectory = args.Length == 1 ? Path.GetFullPath(args[0]) : FindGameDirectory();
             var levels = GameData.ReadLevels(File.ReadAllBytes(Path.Combine(gameDirectory, "DAVE.EXE")));
-            var tiles = GameData.ReadEgaTiles(File.ReadAllBytes(Path.Combine(gameDirectory, "EGADAVE.DAV")));
-            Application.Run(new LevelViewer(levels, tiles));
+            byte[] ega = File.ReadAllBytes(Path.Combine(gameDirectory, "EGADAVE.DAV"));
+            var tiles = GameData.ReadEgaTiles(ega);
+            var playerRight = GameData.ReadPlayerSprite(ega, false);
+            var playerLeft = GameData.ReadPlayerSprite(ega, true);
+            Application.Run(new LevelViewer(levels, tiles, playerRight, playerLeft));
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
