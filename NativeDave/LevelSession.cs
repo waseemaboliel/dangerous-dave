@@ -67,7 +67,7 @@ public sealed class LevelSession
         for (int x = leftTile; x <= rightTile; x++)
         {
             byte tile = Level.Tiles[y * GameData.Width + x];
-            bool isFire = tile is >= 6 and <= 9;
+            bool isFire = tile is >= 6 and <= 9 or >= 25 and <= 28;
             if ((isFire && Overlaps(Player.X, Player.Y, PlayerMovement.Width, PlayerMovement.Height,
                     x * 16 + 4, y * 16, 8, 16))
                 || tile is >= 36 and <= 40)
@@ -132,12 +132,14 @@ public sealed class LevelSession
             }
         }
 
-        foreach (Spider spider in spiders)
+        for (int i = 0; i < spiders.Count; i++)
         {
+            Spider spider = spiders[i];
             spider.Update();
             if (Overlaps(Player.X, Player.Y, PlayerMovement.Width, PlayerMovement.Height,
                 spider.X, spider.Y, Spider.Width, Spider.Height))
             {
+                spiders.RemoveAt(i);
                 Die();
                 return;
             }

@@ -34,8 +34,9 @@ prototype with the original masked player sprites, walking, jumping, basic
 tile collisions, and a following camera. Treasures increase the score; taking
 the trophy and reaching the door advances to the next level. Level 3 adds
 spiders circling near their starting positions, a gun, enemy shots, and a jetpack.
-Fire, water, and enemies cost one of three lives; collected items and score
-remain after respawn, and defeated spiders stay gone. Losing all lives ends the
+Red and green fire, water, and enemies cost one of three lives; a spider also
+dies on contact with Dave. Collected items and score remain after respawn, and
+defeated spiders stay gone. Losing all lives ends the
 game. Completing level 3 ends the prototype. The temporary viewer selector can
 start levels 1-3 with three lives and no previous progress; levels 4-10 remain
 view-only. R restarts from

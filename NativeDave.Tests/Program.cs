@@ -190,9 +190,12 @@ Check(threeLevels.LevelNumber == 3 && !threeLevels.Completed && threeLevels.Live
 var level3 = threeLevels;
 RunRoute(level3, "52222222225222", fire: true);
 Check(level3.HasGun && level3.Lives == 3, "Original level 3 gun is reachable");
-for (int tick = 0; tick < 55; tick++) level3.Update(false, false, false, fire: true);
-RunRoute(level3, "222222222222222222222222222222222222222222222222222222222222"
-    + "222222222222222222222222222222222222252222222222122", fire: true);
+for (int tick = 0; tick < 5; tick++) level3.Update(false, false, false, fire: true);
+string level3Route = "2222224222222222252222222214222222221422222221142222222214222222"
+    + "2225222222211422222220142222222225222222222222222252222222222122";
+RunRoute(level3, level3Route[..31], fire: true);
+for (int tick = 0; tick < 125; tick++) level3.Update(false, false, false, fire: true);
+RunRoute(level3, level3Route[31..], fire: true);
 Check(level3.JetpackFuel > 0 && level3.Spiders.Count == 0 && level3.Lives == 3,
     "Original level 3 spiders can be defeated and the jetpack reached");
 RunRoute(level3, "2", fire: true);
@@ -210,6 +213,16 @@ foreach (char digit in "544555444444444")
 }
 Check(level3.Completed && level3.Lives == 3 && level3.JetpackFuel > 0,
     "Original level 3 door is reachable using the jetpack");
+var level3FireWalk = new LevelSession(levels[2] with { Monsters = [] });
+for (int tick = 0; tick < 60 && level3FireWalk.Deaths == 0; tick++)
+    level3FireWalk.Update(false, true, false);
+Check(level3FireWalk.Deaths == 1 && level3FireWalk.Lives == 2,
+    "Walking into the first green fire in level 3 costs a life");
+var level3FireJump = new LevelSession(levels[2] with { Monsters = [] });
+for (int tick = 0; tick < 90 && level3FireJump.Deaths == 0; tick++)
+    level3FireJump.Update(false, level3FireJump.Player.X < 110, tick == 0);
+Check(level3FireJump.Deaths == 0 && level3FireJump.Player.X >= 108 && level3FireJump.Player.OnGround,
+    "Dave can jump over the first green fire in level 3 and land safely");
 foreach ((int start, int moving) in new[] { (960, 67), (960, 80), (968, 61), (968, 74),
     (976, 58), (976, 60), (984, 57), (984, 59) })
 {
@@ -240,7 +253,7 @@ Check(!session.Completed && !session.GameOver && !session.HasTrophy && session.S
     && session.Level.Tiles[8 * GameData.Width + 4] == 47 && session.Level.Tiles[8 * GameData.Width + 5] == 10
     && originalLevel.Tiles[8 * GameData.Width + 4] == 47, "Restart restores items without modifying the original level");
 
-foreach (byte hazard in new byte[] { 6, 9, 36, 40 })
+foreach (byte hazard in new byte[] { 6, 9, 25, 26, 27, 28, 36, 40 })
 {
     byte[] hazardMap = (byte[])openMap.Clone();
     hazardMap[8 * GameData.Width + 3] = 48;
@@ -298,10 +311,18 @@ Level MonsterLevel(byte[] tiles, int playerX, int spiderX) => new(tiles, playerX
     Path = [new PathStep(0, 0)],
     Monsters = [new MonsterSpawn(spiderX, 128, 0, 20)]
 };
-var contact = new LevelSession(MonsterLevel((byte[])openMap.Clone(), 32, 80));
+var contact = new LevelSession(MonsterLevel((byte[])openMap.Clone(), 32, 80) with
+{
+    Monsters = [new MonsterSpawn(80, 128, 0, 20), new MonsterSpawn(240, 128, 0, 20)]
+});
+Spider untouchedSpider = contact.Spiders[1];
 for (int i = 0; i < 35 && contact.Deaths == 0; i++) contact.Update(false, true, false);
 Check(contact.Deaths == 1 && contact.Lives == 2 && contact.Player.X == 32,
     "Touching a spider costs a life and respawns Dave");
+Check(contact.Spiders.Count == 1 && ReferenceEquals(contact.Spiders[0], untouchedSpider) && contact.Score == 0,
+    "Only the spider hit by Dave is defeated, without awarding shot points");
+contact.Restart();
+Check(contact.Spiders.Count == 2, "Restart restores a spider defeated by contact");
 var enemyFire = new LevelSession(MonsterLevel((byte[])openMap.Clone(), 32, 120));
 bool sawEnemyShot = false;
 for (int i = 0; i < 400 && enemyFire.Deaths == 0; i++)
