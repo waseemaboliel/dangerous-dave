@@ -35,9 +35,10 @@ tile collisions, and a following camera. Treasures increase the score; taking
 the trophy and reaching the door advances to the next level. Level 3 adds
 spiders circling near their starting positions, a gun, enemy shots, and a jetpack.
 Fire, water, and enemies cost one of three lives; collected items and score
-remain after respawn. Losing all lives ends the game. Completing level 3 ends
-the prototype. The temporary viewer selector can start levels 1-3 with three
-lives and no previous progress; levels 4-10 remain view-only. R restarts from
+remain after respawn, and defeated spiders stay gone. Losing all lives ends the
+game. Completing level 3 ends the prototype. The temporary viewer selector can
+start levels 1-3 with three lives and no previous progress; levels 4-10 remain
+view-only. R restarts from
 the selected starting level and clears progress. Use
 Left/Right to move, Space or Up to jump, Ctrl to shoot, J to toggle the
 jetpack, Up/Space or Down to fly, and Escape to return to the viewer. Jetpack

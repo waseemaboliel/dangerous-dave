@@ -43,8 +43,9 @@ and no previous score or equipment; levels 4-10 are view-only for now.
 Movement and collisions are approximate and have not yet been matched to the
 original game. Collect treasures for points, get the trophy, and reach the
 door to advance. Fire, water, spiders, and enemy shots cost one of three lives;
-collected items and score are retained on respawn. After the last life, press R
-to start again. R restarts from the level you selected and clears progress.
+collected items and score are retained on respawn, and defeated spiders stay
+gone. After the last life, press R to start again. R restarts from the level you
+selected and restores the spiders.
 Only one player shot can be active at a time; it disappears on impact or when
 it leaves the visible screen.
 

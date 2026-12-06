@@ -320,6 +320,36 @@ Check(combat.HasGun && combat.Level.Tiles[8 * GameData.Width + 2] == 0, "Gun pic
 for (int i = 0; i < 60 && combat.Spiders.Count > 0; i++) combat.Update(false, false, false, fire: true);
 Check(combat.Spiders.Count == 0 && combat.Score == 300 && combat.Lives == 3,
     "Player shot defeats a spider and awards points");
+byte[] persistenceMap = (byte[])gunMap.Clone();
+persistenceMap[8 * GameData.Width + 5] = 6;
+var persistence = new LevelSession(new Level(persistenceMap, 32, 144, 0x24)
+{
+    Monsters = [new MonsterSpawn(90, 128, 0, 32767), new MonsterSpawn(160, 128, 0, 32767)]
+});
+Spider survivor = persistence.Spiders[1];
+for (int tick = 0; tick < 300 && persistence.Spiders.Count == 2; tick++)
+    persistence.Update(false, false, false, fire: true);
+Check(persistence.Spiders.Count == 1 && ReferenceEquals(persistence.Spiders[0], survivor)
+    && persistence.Score == 300 && persistence.Lives == 3,
+    "One of two spiders can be defeated");
+for (int tick = 0; tick < 60 && persistence.Deaths == 0; tick++)
+    persistence.Update(false, true, false, fire: true);
+Check(persistence.Deaths == 1 && persistence.Lives == 2 && persistence.Spiders.Count == 1
+    && ReferenceEquals(persistence.Spiders[0], survivor) && persistence.Score == 300
+    && persistence.HasGun && persistence.PlayerShot is null && persistence.EnemyShot is null,
+    "Only the surviving spider remains after Dave dies");
+for (int tick = 0; tick < 1000 && persistence.Spiders.Count > 0 && persistence.Deaths == 1; tick++)
+    persistence.Update(false, false, false, fire: true);
+Check(persistence.Spiders.Count == 0 && persistence.Score == 600 && persistence.Lives == 2,
+    "The remaining spider can be defeated after respawning");
+for (int tick = 0; tick < 60 && persistence.Deaths == 1; tick++)
+    persistence.Update(false, true, false);
+Check(persistence.Deaths == 2 && persistence.Lives == 1 && persistence.Spiders.Count == 0
+    && persistence.Score == 600,
+    "Both defeated spiders stay gone after another death");
+persistence.Restart();
+Check(persistence.Spiders.Count == 2 && persistence.Score == 0 && persistence.Lives == 3,
+    "Restart restores both spiders and resets the level");
 byte[] blockedMap = (byte[])gunMap.Clone();
 blockedMap[8 * GameData.Width + 5] = 17;
 var blockedShot = new LevelSession(MonsterLevel(blockedMap, 32, 120));

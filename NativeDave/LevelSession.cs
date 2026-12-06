@@ -218,7 +218,7 @@ public sealed class LevelSession
         Deaths++;
         Lives--;
         JetpackActive = false;
-        ResetSpiders();
+        ClearProjectiles();
         if (!GameOver) Player.Reset();
     }
 
@@ -227,6 +227,11 @@ public sealed class LevelSession
         spiders.Clear();
         foreach (MonsterSpawn spawn in Level.Monsters)
             spiders.Add(new Spider(spawn));
+        ClearProjectiles();
+    }
+
+    private void ClearProjectiles()
+    {
         PlayerShot = null;
         EnemyShot = null;
         shotTimer = 0;
