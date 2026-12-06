@@ -22,7 +22,8 @@ internal static class Program
             var tiles = GameData.ReadEgaTiles(ega);
             var playerRight = GameData.ReadPlayerSprite(ega, false);
             var playerLeft = GameData.ReadPlayerSprite(ega, true);
-            Application.Run(new LevelViewer(levels, tiles, playerRight, playerLeft));
+            var spiders = GameData.ReadSpiderSprites(ega);
+            Application.Run(new LevelViewer(levels, tiles, playerRight, playerLeft, spiders));
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)

@@ -29,22 +29,35 @@ copying its code or redistributing its assets.
 ## Current progress
 
 The C# Windows app reads all ten level grids and original EGA tiles without
-changing the game files. The viewer can launch an early levels 1 and 2
+changing the game files. The viewer can launch an early levels 1 to 3
 prototype with the original masked player sprites, walking, jumping, basic
 tile collisions, and a following camera. Treasures increase the score; taking
-the trophy and reaching the door advances to level 2. Fire and water cost one
-of three lives; collected items and score remain after respawn. Losing all
-lives ends the game. Completing level 2 ends the prototype. R restarts the
-campaign from level 1 and clears progress. Use Left/Right to move, Space or Up
-to jump, and Escape to return to the viewer.
+the trophy and reaching the door advances to the next level. Level 3 adds
+spiders circling near their starting positions, a gun, enemy shots, and a jetpack.
+Fire, water, and enemies cost one of three lives; collected items and score
+remain after respawn. Losing all lives ends the game. Completing level 3 ends
+the prototype. R restarts the campaign from level 1 and clears progress. Use
+Left/Right to move, Space or Up to jump, Ctrl to shoot, J to toggle the
+jetpack, Up/Space or Down to fly, and Escape to return to the viewer. Jetpack
+fuel cannot currently be refilled; restart if it runs out before reaching the
+door.
 
 Physics, collisions, and interactions are provisional and have not yet been
-compared against DOSBox. Enemies, extra lives from points, sound, weapons,
-jetpack, warp zones, and progression beyond level 2 are not implemented.
-Monster paths and sounds still need investigation.
+compared against DOSBox. Spider movement, shot timing, and jetpack behavior
+are approximations. Extra lives from points, sound, warp zones, other enemy
+types, and progression beyond level 3 are not implemented. Monster behavior
+and sounds still need investigation.
+The original level's spider path is a wide loop; the current local orbit is
+an intentional, more contained approximation. Shots now disappear when they
+leave the visible screen. The level 3 trophy landing is more forgiving thanks
+to a short ledge-jump grace period, narrower fire collision, and slightly
+expanded trophy and jetpack pickup reach.
 The level 2 opening jump was adjusted with longer airtime and so the low
 ceiling no longer cancels upward momentum; automated checks cover multiple
 takeoff timings.
+Automated checks also complete a route through levels 1 to 3, including
+defeating the spiders and using the jetpack, and cover several level 3
+trophy landing timings and both screen edges for shots.
 
 From this folder, run:
 
@@ -78,11 +91,12 @@ dotnet run --project .\NativeDave.Tests\NativeDave.Tests.csproj
    - Done when the first level can be navigated reliably in Windows without
      DOSBox and the basic movement has been compared with the original.
 3. **Implement game mechanics**
-   - In progress: treasures, scoring, trophy, door, fire/water hazards, lives,
-     game over, and the level 1-to-2 transition work in the prototype; compare
-     their behavior with the original. Automated routes complete both levels.
-   - Add enemies, weapons, jetpack, extra lives, sound, warp zones, and further
-     level transitions as their behavior is verified.
+   - In progress: treasures, scoring, trophy, door, hazards, lives, game over,
+     spiders, gun, jetpack, and transitions through level 3 work in the
+     prototype; compare their behavior with the original. Automated routes
+     complete the first three levels.
+   - Add other enemies, extra lives, sound, warp zones, and further level
+     transitions as their behavior is verified.
    - Compare movement, interactions, and progression against the DOS version.
    - Done when the original ten levels can be played through.
 4. **Support custom levels**

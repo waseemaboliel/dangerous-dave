@@ -10,7 +10,7 @@ internal sealed class LevelViewer : Form
     private readonly MapCanvas map;
     private readonly Label info;
 
-    public LevelViewer(Level[] levels, Color[][] tilePixels, Color[] playerRight, Color[] playerLeft)
+    public LevelViewer(Level[] levels, Color[][] tilePixels, Color[] playerRight, Color[] playerLeft, Color[][] spiders)
     {
         this.levels = levels;
         tiles = tilePixels.Select(pixels =>
@@ -34,7 +34,7 @@ internal sealed class LevelViewer : Form
         var play = new Button { Text = "Play level 1", AutoSize = true };
         play.Click += (_, _) =>
         {
-            using var game = new GameWindow(levels[..2], tiles, playerRight, playerLeft);
+            using var game = new GameWindow(levels[..3], tiles, playerRight, playerLeft, spiders);
             game.ShowDialog(this);
         };
         info = new Label { AutoSize = true, Padding = new Padding(8, 6, 0, 0) };

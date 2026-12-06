@@ -2,7 +2,7 @@
 
 A C# project exploring a native Windows remake of the original DOS game.
 It currently includes a viewer for all ten maps and an early playable prototype
-for levels 1 and 2. See [plan.md](plan.md) for the next steps.
+for levels 1 to 3. See [plan.md](plan.md) for the next steps.
 
 ## Requirements
 
@@ -35,16 +35,25 @@ level 1** to try the prototype:
 
 - Left/Right arrows: move
 - Space or Up: jump
+- Ctrl: fire after picking up the gun
+- J: toggle the jetpack after picking it up; Up or Space ascends, Down descends
 - R: restart; Escape: return to the viewer
 
 Movement and collisions are approximate and have not yet been matched to the
 original game. Collect treasures for points, get the trophy, and reach the
-door to advance to level 2. Fire and water cost one of three lives; collected
-items and score are retained on respawn. After the last life, press R to start
-again. R always restarts the campaign from level 1 and clears progress.
+door to advance. Fire, water, spiders, and enemy shots cost one of three lives;
+collected items and score are retained on respawn. After the last life, press R
+to start again. R always restarts the campaign from level 1 and clears progress.
+Only one player shot can be active at a time; it disappears on impact or when
+it leaves the visible screen.
 
-The prototype ends after level 2. Enemies, extra lives from points, sound,
-weapons, jetpack, and warp zones are not implemented yet.
+The prototype ends after level 3. The jetpack has limited fuel and cannot be
+refilled; if it runs out before you reach the door, restart with R. Spider
+movement, shots, and jetpack behavior are provisional rather than exact
+recreations. Spiders circle near their starting positions rather than using
+the original level's wide path. Fire edges and trophy/jetpack pickups have
+slightly forgiving collision boundaries. Extra lives from points, sound, warp
+zones, and later levels are not implemented yet.
 
 ## Verify
 

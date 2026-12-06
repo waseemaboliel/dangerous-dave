@@ -9,9 +9,11 @@ public sealed class PlayerMovement
     private const float Gravity = 500f;
     private const float JumpSpeed = 230f;
     private const float Step = 1f / 60f;
+    private const int GroundGraceTicks = 5;
     private readonly Level level;
     private float verticalSpeed;
     private bool jumpHeld;
+    private int groundGrace;
 
     public float X { get; private set; }
     public float Y { get; private set; }
@@ -31,11 +33,12 @@ public sealed class PlayerMovement
         Y = level.StartY - Height;
         verticalSpeed = 0;
         OnGround = Collides(X, Y + 0.01f);
+        groundGrace = OnGround ? GroundGraceTicks : 0;
         FacingLeft = false;
         jumpHeld = false;
     }
 
-    public void Update(bool left, bool right, bool jump)
+    public void Update(bool left, bool right, bool jump, bool flying = false, bool down = false)
     {
         int direction = (right ? 1 : 0) - (left ? 1 : 0);
         if (direction != 0)
@@ -43,10 +46,22 @@ public sealed class PlayerMovement
             FacingLeft = direction < 0;
             MoveHorizontal(direction * Speed * Step);
         }
-        if (jump && !jumpHeld && OnGround)
+        if (flying)
+        {
+            verticalSpeed = 0;
+            groundGrace = 0;
+            jumpHeld = jump;
+            int verticalDirection = (down ? 1 : 0) - (jump ? 1 : 0);
+            if (verticalDirection != 0) MoveVertical(verticalDirection * 80f * Step);
+            return;
+        }
+        if (OnGround) groundGrace = GroundGraceTicks;
+        else if (groundGrace > 0) groundGrace--;
+        if (jump && !jumpHeld && groundGrace > 0)
         {
             verticalSpeed = -JumpSpeed;
             OnGround = false;
+            groundGrace = 0;
         }
         jumpHeld = jump;
         verticalSpeed = Math.Min(verticalSpeed + Gravity * Step, 300f);
@@ -97,9 +112,12 @@ public sealed class PlayerMovement
             if (column < 0 || column >= GameData.Width || row < 0 || row >= GameData.Height)
                 return true;
             byte tile = level.Tiles[row * GameData.Width + column];
-            if (tile is 1 or 3 or 5 or >= 15 and <= 19 or >= 21 and <= 24 or >= 29 and <= 32)
+            if (IsSolidTile(tile))
                 return true;
         }
         return false;
     }
+
+    public static bool IsSolidTile(byte tile) =>
+        tile is 1 or 3 or 5 or >= 15 and <= 19 or >= 21 and <= 24 or >= 29 and <= 32;
 }

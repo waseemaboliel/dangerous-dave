@@ -3,13 +3,22 @@ namespace NativeDave;
 public sealed class LevelSession
 {
     private readonly Level[] originals;
+    private readonly List<Spider> spiders = [];
+    private bool toggleHeld;
+    private int shotTimer;
     public Level Level { get; private set; }
     public PlayerMovement Player { get; private set; }
+    public IReadOnlyList<Spider> Spiders => spiders;
+    public Projectile? PlayerShot { get; private set; }
+    public Projectile? EnemyShot { get; private set; }
     public int Score { get; private set; }
     public int Deaths { get; private set; }
     public int Lives { get; private set; } = 3;
     public int LevelNumber { get; private set; } = 1;
     public bool HasTrophy { get; private set; }
+    public bool HasGun { get; private set; }
+    public int JetpackFuel { get; private set; }
+    public bool JetpackActive { get; private set; }
     public bool Completed { get; private set; }
     public bool GameOver => Lives == 0;
 
@@ -24,6 +33,7 @@ public sealed class LevelSession
         originals = levels.Select(level => level with { Tiles = (byte[])level.Tiles.Clone() }).ToArray();
         Level = originals[0] with { Tiles = (byte[])originals[0].Tiles.Clone() };
         Player = new PlayerMovement(Level);
+        ResetSpiders();
     }
 
     public void Restart()
@@ -35,10 +45,13 @@ public sealed class LevelSession
         LoadLevel(1);
     }
 
-    public void Update(bool left, bool right, bool jump)
+    public void Update(bool left, bool right, bool jump, bool fire = false, bool toggleJetpack = false, bool down = false)
     {
         if (Completed || GameOver) return;
-        Player.Update(left, right, jump);
+        if (toggleJetpack && !toggleHeld && JetpackFuel > 0) JetpackActive = !JetpackActive;
+        toggleHeld = toggleJetpack;
+        Player.Update(left, right, jump, JetpackActive, down);
+        if (JetpackActive && --JetpackFuel == 0) JetpackActive = false;
 
         int leftTile = (int)MathF.Floor(Player.X / 16);
         int rightTile = (int)MathF.Floor((Player.X + PlayerMovement.Width - 0.001f) / 16);
@@ -49,20 +62,25 @@ public sealed class LevelSession
         for (int x = leftTile; x <= rightTile; x++)
         {
             byte tile = Level.Tiles[y * GameData.Width + x];
-            if (tile is >= 6 and <= 9 or >= 36 and <= 40)
+            bool isFire = tile is >= 6 and <= 9;
+            if ((isFire && Overlaps(Player.X, Player.Y, PlayerMovement.Width, PlayerMovement.Height,
+                    x * 16 + 4, y * 16, 8, 16))
+                || tile is >= 36 and <= 40)
             {
-                Deaths++;
-                Lives--;
-                if (!GameOver) Player.Reset();
+                Die();
                 return;
             }
         }
 
+        int pickupLeft = Math.Max(0, (int)MathF.Floor((Player.X - 4) / 16));
+        int pickupRight = Math.Min(GameData.Width - 1, (int)MathF.Floor((Player.X + PlayerMovement.Width + 4 - 0.001f) / 16));
         for (int y = topTile; y <= bottomTile; y++)
-        for (int x = leftTile; x <= rightTile; x++)
+        for (int x = pickupLeft; x <= pickupRight; x++)
         {
             int index = y * GameData.Width + x;
             byte tile = Level.Tiles[index];
+            if ((x < leftTile || x > rightTile) && tile is not 4 and not (>= 10 and <= 14))
+                continue;
             if (tile == 2 && HasTrophy)
             {
                 AddScore(2000);
@@ -76,6 +94,18 @@ public sealed class LevelSession
             {
                 if (!HasTrophy) AddScore(1000);
                 HasTrophy = true;
+                Level.Tiles[index] = 0;
+                continue;
+            }
+            if (tile == 20)
+            {
+                HasGun = true;
+                Level.Tiles[index] = 0;
+                continue;
+            }
+            if (tile == 4)
+            {
+                JetpackFuel = 510;
                 Level.Tiles[index] = 0;
                 continue;
             }
@@ -96,6 +126,72 @@ public sealed class LevelSession
                 Level.Tiles[index] = 0;
             }
         }
+
+        foreach (Spider spider in spiders)
+        {
+            spider.Update();
+            if (Overlaps(Player.X, Player.Y, PlayerMovement.Width, PlayerMovement.Height,
+                spider.X, spider.Y, Spider.Width, Spider.Height))
+            {
+                Die();
+                return;
+            }
+        }
+
+        if (fire && HasGun && PlayerShot is null)
+        {
+            int direction = Player.FacingLeft ? -1 : 1;
+            float x = direction < 0 ? Player.X - Projectile.Width : Player.X + PlayerMovement.Width;
+            PlayerShot = new Projectile(x, Player.Y + 7, direction);
+        }
+        if (PlayerShot is not null)
+        {
+            PlayerShot.Update();
+            if (ProjectileBlocked(PlayerShot) || PlayerShot.X + Projectile.Width <= Player.CameraX
+                || PlayerShot.X >= Player.CameraX + PlayerMovement.ViewWidth)
+                PlayerShot = null;
+            else
+            {
+                for (int i = spiders.Count - 1; i >= 0; i--)
+                {
+                    Spider spider = spiders[i];
+                    if (!Overlaps(PlayerShot.X, PlayerShot.Y, Projectile.Width, Projectile.Height,
+                        spider.X, spider.Y, Spider.Width, Spider.Height)) continue;
+                    spiders.RemoveAt(i);
+                    PlayerShot = null;
+                    AddScore(300);
+                    break;
+                }
+            }
+        }
+
+        if (EnemyShot is not null)
+        {
+            EnemyShot.Update();
+            if (ProjectileBlocked(EnemyShot) || EnemyShot.X < Player.CameraX - Projectile.Width
+                || EnemyShot.X > Player.CameraX + PlayerMovement.ViewWidth)
+                EnemyShot = null;
+            else if (Overlaps(Player.X, Player.Y, PlayerMovement.Width, PlayerMovement.Height,
+                EnemyShot.X, EnemyShot.Y, Projectile.Width, Projectile.Height))
+            {
+                Die();
+                return;
+            }
+        }
+        else
+        {
+            Spider? visible = spiders.FirstOrDefault(spider => spider.X + Spider.Width > Player.CameraX
+                && spider.X < Player.CameraX + PlayerMovement.ViewWidth);
+            if (visible is null)
+                shotTimer = 0;
+            else if (++shotTimer >= Math.Clamp(visible.Calmness * 3, 45, 300))
+            {
+                int direction = Player.X < visible.X ? -1 : 1;
+                float x = direction < 0 ? visible.X - Projectile.Width : visible.X + Spider.Width;
+                EnemyShot = new Projectile(x, visible.Y + 6, direction);
+                shotTimer = 0;
+            }
+        }
     }
 
     private void LoadLevel(int number)
@@ -105,7 +201,48 @@ public sealed class LevelSession
         Level = original with { Tiles = (byte[])original.Tiles.Clone() };
         Player = new PlayerMovement(Level);
         HasTrophy = false;
+        HasGun = false;
+        JetpackFuel = 0;
+        JetpackActive = false;
+        toggleHeld = false;
+        ResetSpiders();
     }
+
+    private void Die()
+    {
+        Deaths++;
+        Lives--;
+        JetpackActive = false;
+        ResetSpiders();
+        if (!GameOver) Player.Reset();
+    }
+
+    private void ResetSpiders()
+    {
+        spiders.Clear();
+        foreach (MonsterSpawn spawn in Level.Monsters)
+            spiders.Add(new Spider(spawn));
+        PlayerShot = null;
+        EnemyShot = null;
+        shotTimer = 0;
+    }
+
+    private bool ProjectileBlocked(Projectile shot)
+    {
+        int left = (int)MathF.Floor(shot.X / 16);
+        int right = (int)MathF.Floor((shot.X + Projectile.Width - 0.001f) / 16);
+        int top = (int)MathF.Floor(shot.Y / 16);
+        int bottom = (int)MathF.Floor((shot.Y + Projectile.Height - 0.001f) / 16);
+        for (int y = top; y <= bottom; y++)
+        for (int x = left; x <= right; x++)
+            if (x < 0 || x >= GameData.Width || y < 0 || y >= GameData.Height
+                || PlayerMovement.IsSolidTile(Level.Tiles[y * GameData.Width + x]))
+                return true;
+        return false;
+    }
+
+    private static bool Overlaps(float ax, float ay, int aw, int ah, float bx, float by, int bw, int bh) =>
+        ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 
     private void AddScore(int points) => Score = Math.Min(99999, Score + points);
 }

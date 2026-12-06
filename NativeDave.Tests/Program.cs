@@ -10,6 +10,9 @@ Check(levels.Length == 10 && levels.All(level => level.Tiles.Length == 1000), "A
 Check(levels[0].Tiles.Take(10).All(tile => tile == 17), "Level 1 begins with the expected tiles");
 Check(levels[0].StartX == 32 && levels[0].StartY == 144 && levels[0].MotionFlags == 0x24, "Level 1 initial state");
 Check(levels[8].StartX == 96 && levels[8].StartY == 32 && levels[8].MotionFlags == 0x28, "Level 9 initial state");
+Check(levels[2].Monsters.Length == 2 && levels[2].Monsters[0].X == 951 && levels[2].Monsters[1].X == 711
+    && levels[2].Monsters.All(monster => monster.Y == 69) && levels[2].Path.Length == 51
+    && levels[2].Path[0] == new PathStep(5, 3), "Original level 3 spider spawns and path load");
 Color[][] tiles = GameData.ReadEgaTiles(ega);
 Check(tiles.Length == 53 && tiles.All(tile => tile.Length == 256), "All EGA map tiles load");
 Check(tiles[0].All(pixel => pixel.ToArgb() == Color.Black.ToArgb()), "Empty tile is black");
@@ -33,6 +36,9 @@ foreach (bool left in new[] { false, true })
         && sprite.Any(pixel => pixel.A == 255 && pixel.ToArgb() != Color.Black.ToArgb()),
         $"Player sprite and mask load ({(left ? "left" : "right")})");
 }
+Color[][] spiders = GameData.ReadSpiderSprites(ega);
+Check(spiders.Length == 4 && spiders.All(frame => frame.Length == Spider.Width * Spider.Height
+    && frame.Any(pixel => pixel.A == 0) && frame.Any(pixel => pixel.A == 255)), "Spider animation frames load with transparency");
 ExpectInvalid(() => GameData.ReadLevels(exe[..100]), "Truncated executable");
 byte[] modifiedExe = (byte[])exe.Clone();
 modifiedExe[0] ^= 1;
@@ -42,6 +48,7 @@ byte[] modifiedEga = (byte[])ega.Clone();
 Array.Fill(modifiedEga, (byte)0xff, 4, 4);
 ExpectInvalid(() => GameData.ReadEgaTiles(modifiedEga), "Invalid EGA tile offset");
 ExpectInvalid(() => GameData.ReadPlayerSprite(ega[..100], false), "Truncated player sprite table");
+ExpectInvalid(() => GameData.ReadSpiderSprites(ega[..100]), "Truncated spider sprite table");
 
 byte[] map = new byte[GameData.Width * GameData.Height];
 for (int x = 0; x < GameData.Width; x++) map[9 * GameData.Width + x] = 17;
@@ -82,6 +89,19 @@ for (int i = 0; i < 60; i++)
     }
 }
 Check(reachedFirstPlatform, "Player can jump onto the first level platform");
+byte[] ledgeMap = (byte[])openMap.Clone();
+for (int x = 4; x < 12; x++) ledgeMap[9 * GameData.Width + x] = 0;
+var ledge = new PlayerMovement(new Level(ledgeMap, 48, 144, 0x24));
+while (ledge.OnGround) ledge.Update(false, true, false);
+float ledgeY = ledge.Y;
+ledge.Update(false, true, true);
+Check(ledge.Y < ledgeY, "Jump still works immediately after walking off a ledge");
+var lateJump = new PlayerMovement(new Level(ledgeMap, 48, 144, 0x24));
+while (lateJump.OnGround) lateJump.Update(false, true, false);
+for (int tick = 0; tick < 6; tick++) lateJump.Update(false, true, false);
+float lateY = lateJump.Y;
+lateJump.Update(false, true, true);
+Check(lateJump.Y > lateY, "Ledge jump grace expires in midair");
 for (int jumpDelay = 0; jumpDelay <= 16; jumpDelay += 2)
 foreach (int holdTicks in new[] { 1, 20 })
 {
@@ -128,6 +148,45 @@ string level2Route = "5222222252222222222222221141002121050212225222222222222522
 RunRoute(route, level2Route);
 Check(route.Completed && route.LevelNumber == 2 && route.HasTrophy && route.Lives == 3 && route.Score == 6300,
     "Original level 2 trophy and door are reachable without touching hazards");
+var threeLevels = new LevelSession(levels[..3]);
+RunRoute(threeLevels, "52222111231122221412222201522222");
+RunRoute(threeLevels, "222222222222000000000000");
+RunRoute(threeLevels, level2Route, stopOnLevelChange: true);
+Check(threeLevels.LevelNumber == 3 && !threeLevels.Completed && threeLevels.Lives == 3
+    && threeLevels.Score == 6300 && threeLevels.Spiders.Count == 2 && !threeLevels.HasTrophy,
+    "Completing level 2 starts level 3 with both spiders and the score intact");
+var level3 = threeLevels;
+RunRoute(level3, "52222222225222", fire: true);
+Check(level3.HasGun && level3.Lives == 3, "Original level 3 gun is reachable");
+for (int tick = 0; tick < 55; tick++) level3.Update(false, false, false, fire: true);
+RunRoute(level3, "222222222222222222222222222222222222222222222222222222222222"
+    + "222222222222222222222222222222222222252222222222122", fire: true);
+Check(level3.JetpackFuel > 0 && level3.Spiders.Count == 0 && level3.Lives == 3,
+    "Original level 3 spiders can be defeated and the jetpack reached");
+RunRoute(level3, "2", fire: true);
+Check(level3.HasTrophy && !level3.Completed, "Original level 3 trophy is reachable");
+bool toggleFlight = true;
+foreach (char digit in "544555444444444")
+{
+    int action = digit - '0';
+    for (int tick = 0; tick < 5; tick++)
+    {
+        level3.Update(action % 3 == 0, action % 3 == 2, action / 3 == 1,
+            fire: true, toggleJetpack: toggleFlight, down: action / 3 == 2);
+        toggleFlight = false;
+    }
+}
+Check(level3.Completed && level3.Lives == 3 && level3.JetpackFuel > 0,
+    "Original level 3 door is reachable using the jetpack");
+foreach ((int start, int moving) in new[] { (960, 67), (960, 80), (968, 61), (968, 74),
+    (976, 58), (976, 60), (984, 57), (984, 59) })
+{
+    var landing = new LevelSession(levels[2] with { StartX = start, StartY = 96, Monsters = [] });
+    for (int tick = 0; tick < 140 && landing.Deaths == 0; tick++)
+        landing.Update(false, tick < moving, tick == 0);
+    Check(landing.Deaths == 0 && landing.JetpackFuel > 0 && landing.HasTrophy,
+        $"Level 3 trophy and jetpack landing works from {start} after {moving} moving ticks");
+}
 
 byte[] objectiveMap = (byte[])openMap.Clone();
 objectiveMap[8 * GameData.Width + 3] = 2;
@@ -186,6 +245,119 @@ Check(fatal.GameOver && fatal.Player.X == finalX && fatal.Deaths == 3, "Game ove
 fatal.Restart();
 Check(!fatal.GameOver && fatal.Lives == 3 && fatal.Deaths == 0 && fatal.LevelNumber == 1 && fatal.Player.X == 32,
     "Restart after game over restores lives and the starting level");
+
+var movingSpider = new Spider(new MonsterSpawn(100, 50, 0, 20));
+float minSpiderX = movingSpider.X, maxSpiderX = movingSpider.X;
+float minSpiderY = movingSpider.Y, maxSpiderY = movingSpider.Y;
+for (int i = 0; i < 1800; i++)
+{
+    movingSpider.Update();
+    minSpiderX = Math.Min(minSpiderX, movingSpider.X);
+    maxSpiderX = Math.Max(maxSpiderX, movingSpider.X);
+    minSpiderY = Math.Min(minSpiderY, movingSpider.Y);
+    maxSpiderY = Math.Max(maxSpiderY, movingSpider.Y);
+}
+Check(minSpiderX >= 80 && maxSpiderX <= 120 && minSpiderY >= 50 && maxSpiderY <= 74
+    && movingSpider.X == 100 && movingSpider.Y == 50,
+    "Spider repeatedly circles near its starting position without drifting");
+
+Level MonsterLevel(byte[] tiles, int playerX, int spiderX) => new(tiles, playerX, 144, 0x24)
+{
+    Path = [new PathStep(0, 0)],
+    Monsters = [new MonsterSpawn(spiderX, 128, 0, 20)]
+};
+var contact = new LevelSession(MonsterLevel((byte[])openMap.Clone(), 32, 80));
+for (int i = 0; i < 35 && contact.Deaths == 0; i++) contact.Update(false, true, false);
+Check(contact.Deaths == 1 && contact.Lives == 2 && contact.Player.X == 32,
+    "Touching a spider costs a life and respawns Dave");
+var enemyFire = new LevelSession(MonsterLevel((byte[])openMap.Clone(), 32, 120));
+bool sawEnemyShot = false;
+for (int i = 0; i < 400 && enemyFire.Deaths == 0; i++)
+{
+    enemyFire.Update(false, false, false);
+    if (enemyFire.EnemyShot is { Direction: -1 }) sawEnemyShot = true;
+}
+Check(sawEnemyShot && enemyFire.Deaths == 1 && enemyFire.Lives == 2 && enemyFire.EnemyShot is null,
+    "Visible spider shoots toward Dave and its projectile costs a life");
+
+byte[] gunMap = (byte[])openMap.Clone();
+gunMap[8 * GameData.Width + 2] = 20;
+var combat = new LevelSession(MonsterLevel(gunMap, 32, 90));
+combat.Update(false, false, false);
+Check(combat.HasGun && combat.Level.Tiles[8 * GameData.Width + 2] == 0, "Gun pickup enables firing");
+for (int i = 0; i < 60 && combat.Spiders.Count > 0; i++) combat.Update(false, false, false, fire: true);
+Check(combat.Spiders.Count == 0 && combat.Score == 300 && combat.Lives == 3,
+    "Player shot defeats a spider and awards points");
+byte[] blockedMap = (byte[])gunMap.Clone();
+blockedMap[8 * GameData.Width + 5] = 17;
+var blockedShot = new LevelSession(MonsterLevel(blockedMap, 32, 120));
+blockedShot.Update(false, false, false);
+blockedShot.Update(false, false, false, fire: true);
+for (int i = 0; i < 60 && blockedShot.PlayerShot is not null; i++) blockedShot.Update(false, false, false);
+Check(blockedShot.Spiders.Count == 1 && blockedShot.PlayerShot is null, "Walls block player shots");
+byte[] scrollingGunMap = (byte[])openMap.Clone();
+scrollingGunMap[8 * GameData.Width + 25] = 20;
+foreach (bool left in new[] { false, true })
+{
+    var screenShot = new LevelSession(new Level(scrollingGunMap, 400, 144, 0x24));
+    screenShot.Update(left, !left, false);
+    screenShot.Update(false, false, false, fire: true);
+    Projectile firstShot = screenShot.PlayerShot ?? throw new Exception("Shot was not created");
+    float startingCamera = screenShot.Player.CameraX;
+    bool stayedVisible = true;
+    for (int tick = 0; tick < 1000 && screenShot.PlayerShot is not null; tick++)
+    {
+        Projectile current = screenShot.PlayerShot;
+        stayedVisible &= current.X + Projectile.Width > screenShot.Player.CameraX
+            && current.X < screenShot.Player.CameraX + PlayerMovement.ViewWidth;
+        screenShot.Update(false, !left, false, fire: true);
+        if (screenShot.PlayerShot is not null && !ReferenceEquals(firstShot, screenShot.PlayerShot))
+            throw new Exception("A second shot was fired before the first disappeared.");
+    }
+    Check(stayedVisible && screenShot.PlayerShot is null && (left || screenShot.Player.CameraX > startingCamera),
+        $"Shot disappears at the {(left ? "left" : "right")} edge of the current view");
+    screenShot.Update(false, false, false, fire: true);
+    Check(screenShot.PlayerShot is not null && !ReferenceEquals(firstShot, screenShot.PlayerShot),
+        $"Gun can fire again after the {(left ? "left" : "right")} shot leaves the screen");
+}
+
+byte[] jetpackMap = (byte[])openMap.Clone();
+jetpackMap[8 * GameData.Width + 2] = 4;
+var jetpack = new LevelSession(new Level(jetpackMap, 32, 144, 0x24));
+jetpack.Update(false, false, false);
+Check(jetpack.JetpackFuel == 510 && jetpack.Level.Tiles[8 * GameData.Width + 2] == 0,
+    "Jetpack pickup provides fuel");
+jetpack.Update(false, false, true, toggleJetpack: true);
+float flyingY = jetpack.Player.Y;
+for (int i = 0; i < 5; i++) jetpack.Update(false, false, true, toggleJetpack: true);
+Check(jetpack.JetpackActive && jetpack.Player.Y < flyingY && jetpack.JetpackFuel == 504,
+    "Jetpack flies upward, consumes fuel, and does not retoggle while held");
+jetpack.Update(false, false, false);
+float beforeDown = jetpack.Player.Y;
+jetpack.Update(false, false, false, down: true);
+Check(jetpack.Player.Y > beforeDown, "Jetpack can descend");
+jetpack.Update(false, false, false, toggleJetpack: true);
+Check(!jetpack.JetpackActive, "Jetpack can be turned off");
+jetpack.Update(false, false, false);
+jetpack.Update(false, false, false, toggleJetpack: true);
+for (int i = 0; i < 510; i++) jetpack.Update(false, false, false);
+Check(!jetpack.JetpackActive && jetpack.JetpackFuel == 0, "Jetpack turns off when its fuel runs out");
+
+byte[] poweredHazardMap = (byte[])openMap.Clone();
+poweredHazardMap[8 * GameData.Width + 2] = 20;
+poweredHazardMap[8 * GameData.Width + 3] = 4;
+poweredHazardMap[8 * GameData.Width + 4] = 6;
+var poweredHazard = new LevelSession(new Level(poweredHazardMap, 32, 144, 0x24));
+for (int tick = 0; tick < 10 && poweredHazard.JetpackFuel == 0; tick++)
+    poweredHazard.Update(false, true, false);
+poweredHazard.Update(false, false, false, fire: true, toggleJetpack: true);
+Check(poweredHazard.JetpackActive && poweredHazard.PlayerShot is not null,
+    "Jetpack and gun can be used together");
+for (int tick = 0; tick < 30 && poweredHazard.Deaths == 0; tick++)
+    poweredHazard.Update(false, true, false);
+Check(poweredHazard.Deaths == 1 && !poweredHazard.JetpackActive && poweredHazard.JetpackFuel > 0
+    && poweredHazard.HasGun && poweredHazard.PlayerShot is null,
+    "Death turns off flight and clears shots while retaining equipment");
 Console.WriteLine("All checks passed.");
 
 static void Check(bool condition, string name)
@@ -194,13 +366,17 @@ static void Check(bool condition, string name)
     Console.WriteLine($"PASS: {name}");
 }
 
-static void RunRoute(LevelSession session, string actions)
+static void RunRoute(LevelSession session, string actions, bool fire = false, bool stopOnLevelChange = false)
 {
+    int startingLevel = session.LevelNumber;
     foreach (char digit in actions)
     {
         int action = digit - '0';
         for (int tick = 0; tick < 5; tick++)
-            session.Update(action % 3 == 0, action % 3 == 2, action >= 3 && tick == 0);
+        {
+            session.Update(action % 3 == 0, action % 3 == 2, action >= 3 && tick == 0, fire: fire);
+            if (stopOnLevelChange && session.LevelNumber != startingLevel) return;
+        }
     }
 }
 
